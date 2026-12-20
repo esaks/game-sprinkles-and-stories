@@ -269,15 +269,12 @@ for template in customer_templates:
 # Select customer
 def enter_customer():
     current_weights = []
-    return customers[0]
-    #FOR TEST ONLY ZOE
-    # for customer in customers:
-    #     current_weights.append(customer.spawn_weight)
-    # return random.choices(
-    #     customers,
-    #     weights = current_weights,
-    #     k=1
-    # )[0]
+    for customer in customers[0:2]:
+            current_weights.append(customer.spawn_weight)
+            # debug weighting changes: print(customer.name, customer.story_stage, customer.spawn_weight)
+    return random.choices(customers[0:2],
+            weights = current_weights[0:2],
+            k=1)[0]
 
 # Set max story stage
 max_story_stage = 4

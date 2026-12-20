@@ -185,5 +185,127 @@ dialogues ={
                 "reaction1": ["I think this calls for a celebratory cupcake!"]
                 }
         }
-    }
+    },
+
+     "Marcus": {
+            "Orders": {
+                "frosting_and_sprinkles" : ["Um, hi. Do you have a cupcake with {frosting} frosting ",
+                            "and {sprinkles} sprinkles?"],
+                "frosting_only": ["Can I get a cupcake with {frosting} frosting?"]
+            },
+            "Order Reactions": {
+                "success_reaction" : ["Thanks!"],
+                "fail_reaction" : ["Uh, thanks..."]
+            },
+            "0": {
+                "text": ["Uh, hi, I'm Marcus. ",
+                         "...This is a nice place.  ",],
+                "trait_prompt": {},
+                "trait_responses": {},
+                "prompt": ["It's, uh, nice to meet you. "],
+                "responses": {
+                    "1": ["Nice to meet you, too!"],
+                    "2": ["Mm."],
+                },
+                "reactions": {
+                    "reaction1": ["Thanks."],
+                    "reaction2": ["..."]
+                }
+            },
+            "1":{
+                "text": ["Hi! I guess I'm back again... ",
+                         "I graduated last week, so this is kind of a celebration. ",
+                         "It's exciting, but I'm also nervous about what comes next... "],
+                "trait_prompt": {},
+                "trait_responses": {},
+                "prompt": ["My teachers say things will be really different in college. ",
+                           "My parents say it's a lot more independence. ",
+                           "I won't know anyone there. It's hard to imagine that all ",
+                           "my friends now are going our separate ways? That's crazy."],
+                "responses": {
+                    "1": ["Yeah, I can see that being a big change to adjust to. "],
+                    "2": ["Yeah, well, that's college. "],
+                    "3": ["Right. Well, let me know when you want to order."]
+                },
+                "reactions": {
+                    "reaction1": ["Thanks. "],
+                    "reaction2": ["...I guess."],
+                    "reaction3": ["Oh, sorry..."]
+                }
+            },
+            "2": {
+                "text": ["Good to see you again. ",
+                         "We were in the area, shopping for stuff for my dorm. ",
+                         "Uh, it's kind of weird to think about leaving home. "],
+                "trait_prompt": ["Hm, so far, I get the sense that Marcus is..."],
+                "trait_responses": {
+                    "1": ["awkward"],
+                    "2": ["cool"],
+                    "3": ["blunt"]
+                },
+                "prompt": ["Do you think the people I'll meet at college will be ",
+                           "different from my friends here? "],
+                "responses": {
+                    "1": ["Hm, I don't think they'll be that different. And if they are, ",
+                          "it just means it's an opportunity to meet new kinds of people. "],
+                    "2": ["Who can say? "],
+                    "3": ["Not really. People are people, right?"]
+                },
+                "reactions" : {
+                    "reaction1": ["You're right. That's a good way to think of it. "],
+                    "reaction2": ["..."],
+                    "reaction3": ["I guess..."]
+                }
+            },
+            "3": {
+                "text": ["Hi again. Uh, my friends and I are here for something sweet. ",
+                         "It'll be a while before I see them again. ",
+                         "We've been friends forever... ",
+                         "You know, I think I've just been nervous all this time that ",
+                         "I won't be able to find this again in college. ",
+                         "I've never been the most popular, ",
+                         "and it takes time for me to really get to know someone. "],
+                "trait_prompt": ["Hm, so far, I get the sense that Marcus is..."],
+                "trait_responses": {
+                    "1": ["shy"],
+                    "2": ["relaxed"],
+                    "3": ["extroverted"]
+                },
+                "prompt": ["Making friends is harder than people make it seem... "],
+                "responses": {
+                    "1": ["Yeah, it really is! You don't know who you'll encounter in college. ",
+                          "But, trust that if you found great people here, there will be people ",
+                          "there who will come to know and see you just like your friends do now. "],
+                    "2": ["You just have to put yourself out there more. "],
+                    "3": ["Really? I don't think it is. "]
+                },
+                "reactions" : {
+                    "reaction1": ["Thanks. Actually, that's really nice of you. ",
+                                  "I think I do have to believe it will happen, even if ",
+                                  "it takes time. "],
+                    "reaction2": ["Maybe..."],
+                    "reaction3": ["..."]
+                },
+            },        
+            "4": {
+                "text": ["Hi, I just thought I'd let you know I'll be leaving soon. ",
+                         "These last few weeks, I've really tried to look ahead ",
+                         "at all the opportunities I'll have in college. ",
+                         "And it helped, remembering what you said about just ",
+                         "trusting that even if I'm a bit nervous, I'll eventually  ",
+                         "find people that I feel like I can be myself around. "],
+                "trait_prompt": {},
+                "trait_responses": {},
+                "prompt": ["So, thanks for that. "],
+                "responses": {
+                    "1": ["No problem!"]
+                    },
+                "reactions": {
+                    "reaction1": ["But, I still need another one of your cupcakes before going!"]
+                    }
+            }
+        }
+
+
+
 }

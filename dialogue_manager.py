@@ -149,7 +149,7 @@ class DialogueManager:
             rect = pygame.Rect(220, y, 450, height)
             self.response_rects.append((rect, key, text))
             y += height 
-            print(key, len(text), height)
+            #print(key, len(text), height)
         return self.response_rects
         
 

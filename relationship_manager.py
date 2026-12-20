@@ -1,7 +1,7 @@
 # Create a tree similar to dialogue data which contains information about:
 # Friendship points and spawn weights to be applied based on player responses
 friendship_values ={
-    "Zoe": {
+    "All": {#Same for all characters
         "0": {
             "responses": {
                 "1": 4,
@@ -55,9 +55,9 @@ def update_friendship(customer, dialoguemanager):
 
     current_friendship= customer.friendship
     stage_key = str(customer.story_stage)
-    customer_name = customer.name
+    #customer_name = customer.name
 
-    adj = friendship_values[customer_name][stage_key][section][choice_key]
+    adj = friendship_values["All"][stage_key][section][choice_key]
 
     return current_friendship + adj
 
@@ -81,7 +81,7 @@ def trait_discovered(customer, dialoguemanager):
     choice_key= dialoguemanager.choice
     section = dialoguemanager.current_phase
 
-    response_score = friendship_values[customer.name][customer.story_stage][section][choice_key]
+    response_score = friendship_values["All"][customer.name][customer.story_stage][section][choice_key]
 
     if section == "trait_responses" and response_score == max(friendship_values[customer.name][customer.story_stage][section]):
         return True
