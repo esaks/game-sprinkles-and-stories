@@ -275,14 +275,14 @@ dialogues ={
                 "responses": {
                     "1": ["Yeah, it really is! You don't know who you'll encounter in college. ",
                           "But, trust that if you found great people here, there will be people ",
-                          "there who will come to know and see you just like your friends do now. "],
+                          "there who will come to know and see you just like your friends now. "],
                     "2": ["You just have to put yourself out there more. "],
                     "3": ["Really? I don't think it is. "]
                 },
                 "reactions" : {
                     "reaction1": ["Thanks. Actually, that's really nice of you. ",
-                                  "I think I do have to believe it will happen, even if ",
-                                  "it takes time. "],
+                                  "I think I do have to believe it will happen, even if it takes ",
+                                  "time. "],
                     "reaction2": ["Maybe..."],
                     "reaction3": ["..."]
                 },

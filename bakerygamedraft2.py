@@ -222,6 +222,8 @@ class CupcakeObj():
 # CUSTOMERS
 # Create customer class
 class Customer:
+    total_visits =0 # class variable for total visits across customers
+
     def __init__(self, name, sprite, scale_fac, fav_frosting, fav_sprinkles, traits, spawn_weight):
         self.name = name
         self.sprite = sprite
@@ -301,6 +303,8 @@ prog_dialogue_box = pygame.Rect(220,150,450,100) #surface, color, (x coordinate 
 # fonts
 dialogue_font = pygame.font.SysFont('applegothic', 16) 
 responses_font = pygame.font.SysFont('applegothic', 14) 
+the_end_font = pygame.font.SysFont('applegothic', 40)
+ending_font = pygame.font.SysFont('applegothic', 20)
 
 # import dialogue_data and dialogue_manager
 from dialogue_data import dialogues
@@ -345,12 +349,14 @@ current_dialogue = None
 money_count = 0
 reputation= 50
 
-game_state = "waiting" #game states are waiting, ordering, reacting
+game_state = "waiting" #game states are waiting, ordering, reacting and ending
 customer_wait = 0 # initialize at 0 so that each frame, time is added until it reaches the wait_time, before spawning
 wait_time = random.uniform(0.5,5) # select time interval before next customer spawns
 
 order_reaction_timer = 0
 reaction_duration = 3 
+
+max_visits = 1 # set total number of visits for the game/ending condition
 
 
 
@@ -361,244 +367,304 @@ while running: #shorthand for while running==TRUE. This is the game loop.
     dt = clock.tick(60)  # limits game to 60 frames per second and returns how many milliseconds passed since the previous frame
     dt_seconds = dt/1000.0 #seconds
 
+    events = pygame.event.get()
+
+    for event in events:
+        if event.type == pygame.QUIT:
+            running=False
+
     # Pick screen color
     screen.fill((255, 240, 245))
 
-    # Draw background imag
-    screen.blit(cafe_bg, cafe_bg_rect)
+    if game_state != "ending":
 
-    # Draw reputation bar
-    pygame.draw.rect(screen, "antiquewhite1", reputation_box)
-    fill_height = (reputation/max_reputation) * reputation_box.height
-    fill_rect = pygame.Rect(
-        reputation_box.x, # top left corner x coordinate
-        reputation_box.bottom - fill_height, #top left y coordinate
-        reputation_box.width -2, # width
-        fill_height #height
-    )
-    pygame.draw.rect(screen, "palevioletred2", fill_rect) # draw fill
-    pygame.draw.rect(screen, "burlywood4", reputation_box, width=2) # draw outline
-    rep_text = dialogue_font.render("Reputation", True, "saddlebrown") # render text label
-    screen.blit(rep_text, (reputation_box.x - 55, reputation_box.y-20))
+        # Draw background imag
+        screen.blit(cafe_bg, cafe_bg_rect)
 
-    # Game State (game states and timers go before deciding what to draw)
-    if game_state == "reacting":
-        active_cupcake = None # Cupcake has been delivered, so immediately make it disappear
-        order_reaction_timer += dt_seconds # add time elapsed each frame
-        if order_reaction_timer >= reaction_duration: 
-            active_customer1.visits +=1 # increment visits
-            #print("Visits:", active_customer1.visits)
-            # After 3 seconds, reset values
-            active_customer1 = None 
-            order_result = None
+        # Draw reputation bar
+        pygame.draw.rect(screen, "antiquewhite1", reputation_box)
+        fill_height = (reputation/max_reputation) * reputation_box.height
+        fill_rect = pygame.Rect(
+            reputation_box.x, # top left corner x coordinate
+            reputation_box.bottom - fill_height, #top left y coordinate
+            reputation_box.width -2, # width
+            fill_height #height
+        )
+        pygame.draw.rect(screen, "palevioletred2", fill_rect) # draw fill
+        pygame.draw.rect(screen, "burlywood4", reputation_box, width=2) # draw outline
+        rep_text = dialogue_font.render("Reputation", True, "saddlebrown") # render text label
+        screen.blit(rep_text, (reputation_box.x - 55, reputation_box.y-20))
+
+        # Game State (game states and timers go before deciding what to draw)
+        if game_state == "reacting":
+            active_cupcake = None # Cupcake has been delivered, so immediately make it disappear
+            order_reaction_timer += dt_seconds # add time elapsed each frame
+            if order_reaction_timer >= reaction_duration: 
+                # Visits
+                active_customer1.visits +=1 # increment visits
+                Customer.total_visits+=1 #increment total customer visits
+                
+                # After 3 seconds, reset values
+                active_customer1 = None 
+                order_result = None
+                current_dialogue = None
+
+                game_state = "waiting" #update game state. Now dialogue rendering if statements below evaluate to False so no dialogue appears
+
+                order_reaction_timer = 0 # reset reaction timer
+                customer_wait = 0 # reset customer timer
+
+                if Customer.total_visits == max_visits:
+                    game_state = "ending"
+
+        
+        # Render customer drawing (must be behind the counter visually)
+        if active_customer1 is not None: # if there is a customer and order not completed
+            active_customer1.draw()
+
+
+        # Customer spawn/order/dialogue
+        if game_state == "waiting":  
+            customer_wait += dt_seconds # create random interval between customers
             current_dialogue = None
+            if customer_wait >= wait_time:
+                active_customer1 = enter_customer() #customer spawns
+                
+                met_stage_requirement = dialogue_manager.can_trigger_progression(active_customer1) # determine if customer has the right stats to trigger the next story stage event
 
-            game_state = "waiting" #update game state. Now dialogue rendering if statements below evaluate to False so no dialogue appears
-
-            order_reaction_timer = 0 # reset reaction timer
-            customer_wait = 0 # reset customer timer
-            # Sound effect 
-            # Money added
-            # Relationship stats updated
-
-    
-    # Render customer drawing (must be behind the counter visually)
-    if active_customer1 is not None: # if there is a customer and order not completed
-        active_customer1.draw()
-
-
-    # Customer spawn/order/dialogue
-    if game_state == "waiting":  
-        customer_wait += dt_seconds # create random interval between customers
-        current_dialogue = None
-        if customer_wait >= wait_time:
-            active_customer1 = enter_customer() #customer spawns
-            
-            met_stage_requirement = dialogue_manager.can_trigger_progression(active_customer1) # determine if customer has the right stats to trigger the next story stage event
-
-            if met_stage_requirement == True:
-                # If has not met customer, automatically trigger introduction event
-                if active_customer1.story_stage == 0:
-                    current_visit_type = "progression"
-                    dialogue_tracker = dialogue_manager.DialogueManager()
-                    game_state = "progression_event"
-                    dialogue_tracker.start_dialogue(active_customer1)
-                else:
-                # Determine visit type
-                    current_visit_type = dialogue_manager.choose_visit_type(active_customer1) # determine whether visit is regular or one that progresses the charcter's storyline
-                    if current_visit_type == "progression":
+                if met_stage_requirement == True:
+                    # If has not met customer, automatically trigger introduction event
+                    if active_customer1.story_stage == 0:
+                        current_visit_type = "progression"
                         dialogue_tracker = dialogue_manager.DialogueManager()
                         game_state = "progression_event"
                         dialogue_tracker.start_dialogue(active_customer1)
-                    elif current_visit_type == "regular":
-                        game_state = "ordering"
-                        active_customer1.order = generate_order()
-                        current_dialogue = dialogue_manager.get_order_dialogue(active_customer1, active_customer1.order)
+                    else:
+                    # Determine visit type
+                        current_visit_type = dialogue_manager.choose_visit_type(active_customer1) # determine whether visit is regular or one that progresses the charcter's storyline
+                        if current_visit_type == "progression":
+                            dialogue_tracker = dialogue_manager.DialogueManager()
+                            game_state = "progression_event"
+                            dialogue_tracker.start_dialogue(active_customer1)
+                        elif current_visit_type == "regular":
+                            game_state = "ordering"
+                            active_customer1.order = generate_order()
+                            current_dialogue = dialogue_manager.get_order_dialogue(active_customer1, active_customer1.order)
 
-            elif met_stage_requirement == False:
-                current_visit_type = "regular"
-                game_state = "ordering"
-                active_customer1.order = generate_order()
-                current_dialogue = dialogue_manager.get_order_dialogue(active_customer1, active_customer1.order)
+                elif met_stage_requirement == False:
+                    current_visit_type = "regular"
+                    game_state = "ordering"
+                    active_customer1.order = generate_order()
+                    current_dialogue = dialogue_manager.get_order_dialogue(active_customer1, active_customer1.order)
+                
             
+                wait_time = random.uniform(0.5,5) # set a new random wait_time to reach for the next customer
+
+
+        # Draw other props in background
+        screen.blit(counter, counter_rect)
+        screen.blit(stove, stove_rect)
+        screen.blit(bread_box, bread_box_rect)
+        screen.blit(cupcake_stand, cupcake_stand_rect)
+        screen.blit(bowls, bowls_rect)
+        screen.blit(flowers, flowers_rect)
+        screen.blit(sugar, sugar_rect)
+
+        butterdish.draw()
+
+        screen.blit(brown_sprinkle_shaker, brown_sprinkle_shaker_rect)
+        screen.blit(pink_sprinkle_shaker, pink_sprinkle_shaker_rect)
+        screen.blit(blue_sprinkle_shaker, blue_sprinkle_shaker_rect)
+        screen.blit(white_sprinkle_shaker, white_sprinkle_shaker_rect)
+
+        white_frosting_bowl.draw()
+        blue_frosting_bowl.draw()
+        pink_frosting_bowl.draw()
+        brown_frosting_bowl.draw()
+
+        # Baking loop
+        for event in events:
+            if active_customer1 != None:
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if event.button ==1: #left click
+                        if game_state == "ordering":
+                            # BAKING
+                            # Clicking ingredients
+                            if bread_box_rect.collidepoint(event.pos): # if click on bread box, spawn plain cupcake
+                                pygame.mixer.Sound.play(bread_box_sound, maxtime=500) 
+                                active_cupcake = BakingCupcake() #generate new cupcake
+                            if active_cupcake is not None and order_result is None:
+                                # Clicking on frostings
+                                for bowl in frosting_bowls:
+                                    if bowl.bowl_rect.collidepoint(event.pos) or bowl.frosting_rect.collidepoint(event.pos):
+                                        pygame.mixer.Sound.play(frosting_sound, maxtime=200)
+                                        active_cupcake.frosting= bowl.color
+                                # Clicking on sprinkles
+                                if active_cupcake.frosting:
+                                    if white_sprinkle_shaker_rect.collidepoint(event.pos):
+                                        pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
+                                        active_cupcake.sprinkles = "white"
+                                    if blue_sprinkle_shaker_rect.collidepoint(event.pos):
+                                        pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
+                                        active_cupcake.sprinkles = "blue"
+                                    if pink_sprinkle_shaker_rect.collidepoint(event.pos):
+                                        pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
+                                        active_cupcake.sprinkles = "pink"
+                                    if brown_sprinkle_shaker_rect.collidepoint(event.pos):
+                                        pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
+                                        active_cupcake.sprinkles = "brown"
+                            # Click on active cupcake
+                                if active_cupcake.cupcake_rect.collidepoint(event.pos): # if player clicks on the active cupcake
+                                    is_dragging = True
+
+                        # Click through dialogues boxes for progression events
+                        if game_state == "progression_event":
+                            if prog_dialogue_box.collidepoint(event.pos):
+                                if  not dialogue_tracker.showing_choices: #text not prompt
+                                    if dialogue_tracker.current_phase == "reactions":
+                                        game_state = "ordering"
+                                        active_customer1.order = generate_order()
+                                        current_dialogue = dialogue_manager.get_order_dialogue(active_customer1, active_customer1.order)
+                                        
+                                        active_customer1.story_stage += 1 # increment story stage after completing progression event
+                                        active_customer1.spawn_weight = relationship_manager.update_spawn_weight(active_customer1, dialogue_tracker) #update spawn weight after progression event
+                                        #print("Stage:", active_customer1.story_stage, "Weight:", active_customer1.spawn_weight)
+                                    if dialogue_tracker.page_index + 4 < len(dialogue_tracker.current_lines): # if still dialogue lines left to be read
+                                        dialogue_tracker.page_index += 4
+                                    else:
+                                        dialogue_tracker.advance_phase()
+                                    
+                            if dialogue_tracker.showing_choices:
+                                for rect, key, text in dialogue_tracker.response_rects:
+                                    if rect.collidepoint(event.pos):
+                                        dialogue_tracker.choose_response(key)
+
+                                        active_customer1.friendship = relationship_manager.update_friendship(active_customer1, dialogue_tracker)
+                                        #print("Friendship:", active_customer1.friendship)
+                                        
+                # Click and drag order result
+                if event.type == pygame.MOUSEMOTION and is_dragging:
+                    active_cupcake.cupcake_rect.center = event.pos # imag follows the mouse's position
+                if event.type == pygame.MOUSEBUTTONUP: 
+                    if is_dragging == True:
+                        is_dragging = False
+                        if active_cupcake.cupcake_rect.colliderect(active_customer1.img_rect):
+                            finished_cupcake = CupcakeObj(frosting=active_cupcake.frosting, sprinkles=active_cupcake.sprinkles)
+                            if finished_cupcake == active_customer1.order:
+                                pygame.mixer.Sound.play(correct_order_sound, maxtime=2000)
+                                order_result = "success"
+                                active_customer1.friendship += 2
+                                #print("Friendship after order correct:", active_customer1.friendship)
+                                game_state = "reacting"
+                                order_reaction_timer = 0
+                                current_dialogue = dialogue_manager.get_reaction_dialogue(active_customer1, order_result) # update customer's dialogue to now be the appropriate reaction
+                                if reputation < max_reputation:
+                                    reputation += 1
+                            else:
+                                order_result = "failure"
+                                game_state = "reacting" 
+                                order_reaction_timer = 0
+                                #print("Friendship after order incorrect:", active_customer1.friendship)
+                                current_dialogue = dialogue_manager.get_reaction_dialogue(active_customer1, order_result)
+                                if reputation > min_reputation:
+                                    reputation -= 1
+                        
         
-            wait_time = random.uniform(0.5,5) # set a new random wait_time to reach for the next customer
+        # DRAW/RENDER
+        if active_cupcake != None: 
+            active_cupcake.draw()
+        
+        if game_state == "ordering" and current_dialogue is not None: 
+            pygame.draw.rect(screen, "antiquewhite1", reg_dialogue_box) # draw dialogue box onto surface screen, color antiquwhite
+            x=230
+            y=160
+            for line in current_dialogue:
+                surf_text = dialogue_font.render(line, True, "saddlebrown")
+                screen.blit(surf_text, (x,y))
+                y +=20
 
+        elif game_state == "reacting" and current_dialogue is not None:           
+            pygame.draw.rect(screen, "antiquewhite1", reg_dialogue_box) # same dialogue box
+            x=230
+            y=160
+            for line in current_dialogue: # render text line by line from list
+                surf_text = dialogue_font.render(line, True, "saddlebrown")
+                screen.blit(surf_text, (x,y))
+                y +=20
 
-    # Draw other props in background
-    screen.blit(counter, counter_rect)
-    screen.blit(stove, stove_rect)
-    screen.blit(bread_box, bread_box_rect)
-    screen.blit(cupcake_stand, cupcake_stand_rect)
-    screen.blit(bowls, bowls_rect)
-    screen.blit(flowers, flowers_rect)
-    screen.blit(sugar, sugar_rect)
+        # Progression event rendering
+        if game_state == "progression_event":
+            pygame.draw.rect(screen, "antiquewhite1", prog_dialogue_box)
+            x=230
+            y=160
+            for line in dialogue_tracker.get_current_page():
+                surf_text = dialogue_font.render(line, True, "saddlebrown")
+                screen.blit(surf_text, (x, y))
+                y +=20
 
-    butterdish.draw()
+            if dialogue_tracker.showing_choices == True:    
+                for rect, key, text in dialogue_tracker.response_rects:
+                    #pygame.draw.rect(screen, "red", rect, 2) - for debugging draw box outlines
+                    pygame.draw.rect(screen, "burlywood", rect)
+                    y = rect.y + 2.5
+                    for line in text: 
+                        surf=responses_font.render(line, True, "antiquewhite1")
+                        screen.blit(surf, (rect.x + 10, y))
+                        y += dialogue_manager.line_height # must match
+    else:
+        # Draw ending screen
+        screen.fill("burlywood")
 
-    screen.blit(brown_sprinkle_shaker, brown_sprinkle_shaker_rect)
-    screen.blit(pink_sprinkle_shaker, pink_sprinkle_shaker_rect)
-    screen.blit(blue_sprinkle_shaker, blue_sprinkle_shaker_rect)
-    screen.blit(white_sprinkle_shaker, white_sprinkle_shaker_rect)
+        the_end = the_end_font.render(
+            "THE END", True, "saddlebrown"
+        )
+        screen.blit(the_end, (400, 100))
 
-    white_frosting_bowl.draw()
-    blue_frosting_bowl.draw()
-    pink_frosting_bowl.draw()
-    brown_frosting_bowl.draw()
+        # check friendship ending conditions
+        friends = 0
+        close_friends = 0
+        for customer in customers:
+            if customer.friendship >= 16:
+                friends += 1
+            if customer.friendship >= 20:
+                close_friends += 1
 
-    # Baking loop
-    for event in pygame.event.get(): #poll for events, if pygame.QUIT meaning user X'd out of the game, stop the game
-        if event.type == pygame.QUIT:
-            running = False
-        if active_customer1 != None:
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button ==1: #left click
-                    if game_state == "ordering":
-                        # BAKING
-                        # Clicking ingredients
-                        if bread_box_rect.collidepoint(event.pos): # if click on bread box, spawn plain cupcake
-                            pygame.mixer.Sound.play(bread_box_sound, maxtime=500) 
-                            active_cupcake = BakingCupcake() #generate new cupcake
-                        if active_cupcake is not None and order_result is None:
-                            # Clicking on frostings
-                            for bowl in frosting_bowls:
-                                if bowl.bowl_rect.collidepoint(event.pos) or bowl.frosting_rect.collidepoint(event.pos):
-                                    pygame.mixer.Sound.play(frosting_sound, maxtime=200)
-                                    active_cupcake.frosting= bowl.color
-                            # Clicking on sprinkles
-                            if active_cupcake.frosting:
-                                if white_sprinkle_shaker_rect.collidepoint(event.pos):
-                                    pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
-                                    active_cupcake.sprinkles = "white"
-                                if blue_sprinkle_shaker_rect.collidepoint(event.pos):
-                                    pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
-                                    active_cupcake.sprinkles = "blue"
-                                if pink_sprinkle_shaker_rect.collidepoint(event.pos):
-                                    pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
-                                    active_cupcake.sprinkles = "pink"
-                                if brown_sprinkle_shaker_rect.collidepoint(event.pos):
-                                    pygame.mixer.Sound.play(sprinkles_sound, maxtime=200)
-                                    active_cupcake.sprinkles = "brown"
-                        # Click on active cupcake
-                            if active_cupcake.cupcake_rect.collidepoint(event.pos): # if player clicks on the active cupcake
-                                is_dragging = True
+        # personalized ending messages        
+        if reputation >= 80:
+            if close_friends >= 3:
+                ending_text = ["Title: Rising Star", "You've proven yourself — as a baker and as a friend."]
+            if close_friends >= 2:
+                ending_text = ["Title: Putting Down Roots", "The bakery is a success and", "your friends in town hope you're here to stay."]
+            if close_friends >= 1:
+                ending_text = ["Title: Chosen Confidant", "The bakery is a success and", "at least one person in town counts you among their close friends."]
+            else:
+                ending_text = ["Title: Successful Baker", "You've done a good job with the bakery,", "but you haven't really gotten to know the people in town."]
+                    
+        if reputation >= 50 & reputation < 80:
+            if close_friends >= 2:
+                ending_text = ["Title: Reliable Friend", "The bakery is doing well," "and people in town really seem to appreciate that you've taken the", "time to get to know them."]
+            if close_friends >= 1:
+                ending_text = ["Title: Friend to One", "The bakery is doing well," "and someone in town counts you among their good friends."]
+            if friends >= 1:
+                ending_text = ["Title: Newcomer", "The bakery is doing well and you've made at least one friend."]
+            else:
+                ending_text = ["Title: Up-and-Coming-Baker", "The bakery is doing well enough,", "but you haven't really gotten to know the people in town."]
+                
+        if reputation < 50:
+            if friends >= 1:
+                ending_text = ["Title: Amateur", "The bakery's reputation could be better," "but at least you've made a friend in town."]
+            else:
+                ending_text = ["Title: Struggling Baker", "You might not be able to run this business much longer without", "making some kind of change."]
 
-                    # Click through dialogues boxes for progression events
-                    if game_state == "progression_event":
-                        if prog_dialogue_box.collidepoint(event.pos):
-                            if  not dialogue_tracker.showing_choices: #text not prompt
-                                if dialogue_tracker.current_phase == "reactions":
-                                    game_state = "ordering"
-                                    active_customer1.order = generate_order()
-                                    current_dialogue = dialogue_manager.get_order_dialogue(active_customer1, active_customer1.order)
-                                    
-                                    active_customer1.story_stage += 1 # increment story stage after completing progression event
-                                    active_customer1.spawn_weight = relationship_manager.update_spawn_weight(active_customer1, dialogue_tracker) #update spawn weight after progression event
-                                    #print("Stage:", active_customer1.story_stage, "Weight:", active_customer1.spawn_weight)
-                                if dialogue_tracker.page_index + 4 < len(dialogue_tracker.current_lines): # if still dialogue lines left to be read
-                                    dialogue_tracker.page_index += 4
-                                else:
-                                    dialogue_tracker.advance_phase()
-                                   
-                        if dialogue_tracker.showing_choices:
-                            for rect, key, text in dialogue_tracker.response_rects:
-                                if rect.collidepoint(event.pos):
-                                    dialogue_tracker.choose_response(key)
-
-                                    active_customer1.friendship = relationship_manager.update_friendship(active_customer1, dialogue_tracker)
-                                    #print("Friendship:", active_customer1.friendship)
-                                    
-            # Click and drag order result
-            if event.type == pygame.MOUSEMOTION and is_dragging:
-                active_cupcake.cupcake_rect.center = event.pos # imag follows the mouse's position
-            if event.type == pygame.MOUSEBUTTONUP: 
-                if is_dragging == True:
-                    is_dragging = False
-                    if active_cupcake.cupcake_rect.colliderect(active_customer1.img_rect):
-                        finished_cupcake = CupcakeObj(frosting=active_cupcake.frosting, sprinkles=active_cupcake.sprinkles)
-                        if finished_cupcake == active_customer1.order:
-                            pygame.mixer.Sound.play(correct_order_sound, maxtime=2000)
-                            order_result = "success"
-                            active_customer1.friendship += 2
-                            #print("Friendship after order correct:", active_customer1.friendship)
-                            game_state = "reacting"
-                            order_reaction_timer = 0
-                            current_dialogue = dialogue_manager.get_reaction_dialogue(active_customer1, order_result) # update customer's dialogue to now be the appropriate reaction
-                            if reputation < max_reputation:
-                                reputation += 1
-                        else:
-                            order_result = "failure"
-                            game_state = "reacting" 
-                            order_reaction_timer = 0
-                            #print("Friendship after order incorrect:", active_customer1.friendship)
-                            current_dialogue = dialogue_manager.get_reaction_dialogue(active_customer1, order_result)
-                            if reputation > min_reputation:
-                                reputation -= 1
-                      
-    
-    # DRAW/RENDER
-    if active_cupcake != None: 
-        active_cupcake.draw()
-    
-    if game_state == "ordering" and current_dialogue is not None: 
-        pygame.draw.rect(screen, "antiquewhite1", reg_dialogue_box) # draw dialogue box onto surface screen, color antiquwhite
-        x=230
-        y=160
-        for line in current_dialogue:
-            surf_text = dialogue_font.render(line, True, "saddlebrown")
-            screen.blit(surf_text, (x,y))
-            y +=20
-
-    elif game_state == "reacting" and current_dialogue is not None:           
-        pygame.draw.rect(screen, "antiquewhite1", reg_dialogue_box) # same dialogue box
-        x=230
-        y=160
-        for line in current_dialogue: # render text line by line from list
-            surf_text = dialogue_font.render(line, True, "saddlebrown")
-            screen.blit(surf_text, (x,y))
-            y +=20
-
-    # Progression event rendering
-    if game_state == "progression_event":
-        pygame.draw.rect(screen, "antiquewhite1", prog_dialogue_box)
-        x=230
-        y=160
-        for line in dialogue_tracker.get_current_page():
-            surf_text = dialogue_font.render(line, True, "saddlebrown")
-            screen.blit(surf_text, (x, y))
-            y +=20
-
-        if dialogue_tracker.showing_choices == True:    
-            for rect, key, text in dialogue_tracker.response_rects:
-                #pygame.draw.rect(screen, "red", rect, 2) - for debugging draw box outlines
-                pygame.draw.rect(screen, "burlywood", rect)
-                y = rect.y + 2.5
-                for line in text: 
-                    surf=responses_font.render(line, True, "antiquewhite1")
-                    screen.blit(surf, (rect.x + 10, y))
-                    y += dialogue_manager.line_height # must match
+        # render ending text
+        x =200;
+        y=200;
+        for line in ending_text: # render text line by line from list
+            ending_line = ending_font.render(line, True, "saddlebrown")
+            screen.blit(ending_line, (x,y))
+            y +=50
 
     pygame.display.flip() #update display
 
-
 pygame.quit()
+
